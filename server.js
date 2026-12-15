@@ -90,3 +90,26 @@ app.post('/orders', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not save order' });
+  }
+});
+
+// PUT /lessons/:id -> updates ANY attributes of one lesson
+// Body example: { "space": 2 }  (sets space to exactly 2, not just +1 / -1)
+app.put('/lessons/:id', async (req, res) => {
+  const id = req.params.id;
+
+  if (!ObjectId.isValid(id)) {
+    return res.status(400).json({ error: 'Invalid lesson id' });
+  }
+
+  // Never allow the _id itself to be changed
+  const changes = { ...req.body };
+  delete changes._id;
+
+  if (Object.keys(changes).length === 0) {
+    return res.status(400).json({ error: 'Send at least one field to update' });
+  }
+
+  try {
+    // $set only changes the fields we send and leaves the rest alone
+    const result = await lessonCollection.updateOne(
