@@ -21,3 +21,26 @@ app.use(express.json());
 // Logger middleware: runs for EVERY request and prints it to the server console.
 // next() hands the request on to the next middleware/route, otherwise it would hang.
 app.use((req, res, next) => {
+  const time = new Date().toISOString();
+  console.log(`${time} ${req.method} ${req.url}`);
+
+  // Also log the status code once the response has been sent
+  res.on('finish', () => {
+    console.log(`${time} -> ${req.method} ${req.url} responded ${res.statusCode}`);
+  });
+
+  next();
+});
+
+// Static file middleware: serves lesson images from the "images" folder,
+// e.g. GET /images/maths.png
+app.use('/images', express.static(path.join(__dirname, 'images')));
+
+// If express.static does not find the file, the request falls through to here,
+// so we send a clear error instead of a generic page.
+app.use('/images', (req, res) => {
+  res.status(404).json({ error: 'Image file not found' });
+});
+
+// ---------- Database connection ----------
+let lessonCollection;
