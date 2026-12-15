@@ -113,3 +113,25 @@ app.put('/lessons/:id', async (req, res) => {
   try {
     // $set only changes the fields we send and leaves the rest alone
     const result = await lessonCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: changes }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ error: 'Lesson not found' });
+    }
+    res.json({ message: 'Lesson updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not update lesson' });
+  }
+});
+
+// ---------- Start the server (only after the database is connected) ----------
+connectToDatabase()
+  .then(() => {
+    app.listen(PORT, () => console.log(`Server listening on port ${PORT}`));
+  })
+  .catch(err => {
+    console.error('Could not connect to MongoDB:', err);
+  });
