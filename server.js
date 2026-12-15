@@ -73,6 +73,51 @@ app.get('/lessons', async (req, res) => {
   }
 });
 
+// GET /search?q=... -> searches lesson text and numeric fields case-insensitively
+app.get('/search', async (req, res) => {
+  const searchValue = [req.query.q, req.query.search, req.query.term]
+    .find(value => typeof value === 'string' && value.trim());
+
+  if (!searchValue) {
+    return res.status(400).json({ error: 'A non-empty search query is required' });
+  }
+
+  const escapedTerm = searchValue.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const searchRegex = new RegExp(escapedTerm, 'i');
+
+  try {
+    const lessons = await lessonCollection.find({
+      $or: [
+        { topic: searchRegex },
+        { location: searchRegex },
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $ifNull: [{ $toString: '$price' }, ''] },
+              regex: escapedTerm,
+              options: 'i'
+            }
+          }
+        },
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $ifNull: [{ $toString: '$space' }, ''] },
+              regex: escapedTerm,
+              options: 'i'
+            }
+          }
+        }
+      ]
+    }).toArray();
+
+    res.json(lessons);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not search lessons' });
+  }
+});
+
 // POST /orders -> saves a new order in the "order" collection
 // Body example: { "name": "Aisha Khan", "phone": "07123456789",
 //                 "lessonIds": ["<id>", "<id>"], "space": 3 }
