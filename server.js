@@ -67,3 +67,26 @@ app.get('/lessons', async (req, res) => {
   try {
     const lessons = await lessonCollection.find({}).toArray();
     res.json(lessons);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not get lessons' });
+  }
+});
+
+// POST /orders -> saves a new order in the "order" collection
+// Body example: { "name": "Aisha Khan", "phone": "07123456789",
+//                 "lessonIds": ["<id>", "<id>"], "space": 3 }
+app.post('/orders', async (req, res) => {
+  const { name, phone, lessonIds, space } = req.body;
+
+  // Basic server-side check (the front-end also validates, but never trust only the front-end)
+  if (!name || !phone || !Array.isArray(lessonIds) || lessonIds.length === 0 || !space) {
+    return res.status(400).json({ error: 'name, phone, lessonIds and space are required' });
+  }
+
+  try {
+    const result = await orderCollection.insertOne({ name, phone, lessonIds, space });
+    res.status(201).json({ message: 'Order saved', orderId: result.insertedId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not save order' });
