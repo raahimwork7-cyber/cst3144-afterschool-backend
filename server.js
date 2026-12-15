@@ -44,3 +44,26 @@ app.use('/images', (req, res) => {
 
 // ---------- Database connection ----------
 let lessonCollection;
+let orderCollection;
+
+async function connectToDatabase() {
+  const client = new MongoClient(process.env.MONGODB_URI);
+  await client.connect();
+  const db = client.db('afterschool');
+  lessonCollection = db.collection('lesson');
+  orderCollection = db.collection('order');
+  console.log('Connected to MongoDB Atlas');
+}
+
+// ---------- REST API routes ----------
+
+// Simple check that the server is alive
+app.get('/', (req, res) => {
+  res.send('After School Classes API is running. Try GET /lessons');
+});
+
+// GET /lessons -> returns every lesson as JSON
+app.get('/lessons', async (req, res) => {
+  try {
+    const lessons = await lessonCollection.find({}).toArray();
+    res.json(lessons);
