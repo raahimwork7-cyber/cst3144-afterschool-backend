@@ -123,14 +123,22 @@ app.get('/search', async (req, res) => {
 //                 "lessonIds": ["<id>", "<id>"], "space": 3 }
 app.post('/orders', async (req, res) => {
   const { name, phone, lessonIds, space } = req.body;
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  const trimmedPhone = typeof phone === 'string' ? phone.trim() : '';
+  const hasValidSpace = typeof space === 'number' && Number.isFinite(space) && space > 0;
 
   // Basic server-side check (the front-end also validates, but never trust only the front-end)
-  if (!name || !phone || !Array.isArray(lessonIds) || lessonIds.length === 0 || !space) {
+  if (!trimmedName || !trimmedPhone || !Array.isArray(lessonIds) || lessonIds.length === 0 || !hasValidSpace) {
     return res.status(400).json({ error: 'name, phone, lessonIds and space are required' });
   }
 
   try {
-    const result = await orderCollection.insertOne({ name, phone, lessonIds, space });
+    const result = await orderCollection.insertOne({
+      name: trimmedName,
+      phone: trimmedPhone,
+      lessonIds,
+      space
+    });
     res.status(201).json({ message: 'Order saved', orderId: result.insertedId });
   } catch (err) {
     console.error(err);
